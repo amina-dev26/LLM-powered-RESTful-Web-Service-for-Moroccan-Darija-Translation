@@ -1,0 +1,38 @@
+
+@startuml
+title Darija Translator - Diagramme de déploiement
+skinparam shadowing false
+
+node "Poste de développement (Windows 10)" as dev <<device>> {
+
+  node "Google Chrome" as chrome <<execution environment>> {
+    artifact "Extension MV3\n(Side Panel + menu contextuel)" as ext
+  }
+
+  node "PHP 8.5\nphp -S localhost:8000" as php <<execution environment>> {
+    artifact "index.php\nDarijaClient.php" as phpapp
+  }
+
+  node "Python 3.14" as py <<execution environment>> {
+    artifact "translate_client.py" as pyapp
+  }
+
+  node "WildFly 42 (JDK 25)\nhttp://localhost:8080" as wf <<application server>> {
+    artifact "darija-translator.war\n(Jakarta REST, RESTEasy)" as war
+  }
+
+  note right of wf
+    Sécurité : Basic Auth (Elytron, ApplicationRealm)
+    sur POST /api/translate
+  end note
+}
+
+cloud "Google" as google {
+  node "Gemini API\n(gemini-3.5-flash-lite)" as gemini <<web service>>
+}
+
+chrome --> wf : HTTP + JSON\nAuthorization: Basic
+php --> wf : HTTP + JSON\nAuthorization: Basic
+py --> wf : HTTP + JSON\nAuthorization: Basic
+wf --> gemini : HTTPS\nx-goog-api-key (GEMINI_API_KEY)
+@enduml
