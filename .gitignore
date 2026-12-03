@@ -15,3 +15,16 @@ buildNumber.properties
 .project
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
+# IDE
+.idea/
+.vscode/
+*.iml
+# Secrets
+.env
+*.key
+# Node
+node_modules/
+# Python / PHP
+__pycache__/
+.venv/
+vendor/
