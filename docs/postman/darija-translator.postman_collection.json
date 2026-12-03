@@ -1,0 +1,146 @@
+{
+  "info": {
+    "name": "Darija Translator API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{username}}", "type": "string" },
+      { "key": "password", "value": "{{password}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/darija-translator/api" },
+    { "key": "username", "value": "darija" },
+    { "key": "password", "value": "Darija#2026" }
+  ],
+  "item": [
+    {
+      "name": "01 Health (public)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "pm.test('status is UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+      ] } }]
+    },
+    {
+      "name": "02 Translate OK",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"text\":\"Hello, how are you? I would like to buy some bread.\"}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/translate", "host": ["{{baseUrl}}"], "path": ["translate"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "const j = pm.response.json();",
+        "pm.test('has original and translation', () => { pm.expect(j.original).to.be.a('string'); pm.expect(j.translation).to.be.a('string').and.not.empty; });",
+        "pm.test('translation is in Arabic script', () => pm.expect(j.translation).to.match(/[\\u0600-\\u06FF]/));"
+      ] } }]
+    },
+    {
+      "name": "03 Translate empty text (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"text\":\"\"}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/translate", "host": ["{{baseUrl}}"], "path": ["translate"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 400', () => pm.response.to.have.status(400));",
+        "pm.test('error message', () => pm.expect(pm.response.json().message).to.include('required'));"
+      ] } }]
+    },
+    {
+      "name": "04 Translate missing field (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/translate", "host": ["{{baseUrl}}"], "path": ["translate"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 400', () => pm.response.to.have.status(400));",
+        "pm.test('JSON error body', () => pm.expect(pm.response.json().status).to.eql(400));"
+      ] } }]
+    },
+    {
+      "name": "05 Translate invalid JSON (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{abc", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/translate", "host": ["{{baseUrl}}"], "path": ["translate"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 400', () => pm.response.to.have.status(400));",
+        "pm.test('Invalid JSON message', () => pm.expect(pm.response.json().message).to.eql('Invalid JSON body'));"
+      ] } }]
+    },
+    {
+      "name": "06 Unknown route (404)",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/nope", "host": ["{{baseUrl}}"], "path": ["nope"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 404', () => pm.response.to.have.status(404));",
+        "pm.test('JSON error body', () => pm.expect(pm.response.json().status).to.eql(404));"
+      ] } }]
+    },
+    {
+      "name": "07 CORS preflight (public)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "OPTIONS",
+        "header": [
+          { "key": "Origin", "value": "http://example.com" },
+          { "key": "Access-Control-Request-Method", "value": "POST" }
+        ],
+        "url": { "raw": "{{baseUrl}}/translate", "host": ["{{baseUrl}}"], "path": ["translate"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "pm.test('CORS header present', () => pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*'));"
+      ] } }]
+    },
+    {
+      "name": "08 Translate without credentials (401)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"text\":\"Hello\"}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/translate", "host": ["{{baseUrl}}"], "path": ["translate"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 401', () => pm.response.to.have.status(401));",
+        "pm.test('WWW-Authenticate is Basic', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.include('Basic'));"
+      ] } }]
+    },
+    {
+      "name": "09 Translate wrong password (401)",
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{username}}", "type": "string" },
+            { "key": "password", "value": "wrong-password", "type": "string" }
+          ]
+        },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"text\":\"Hello\"}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/translate", "host": ["{{baseUrl}}"], "path": ["translate"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status 401', () => pm.response.to.have.status(401));"
+      ] } }]
+    }
+  ]
+}
