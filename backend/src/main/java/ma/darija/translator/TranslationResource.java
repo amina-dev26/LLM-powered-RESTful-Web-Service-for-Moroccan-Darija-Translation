@@ -24,6 +24,7 @@ public class TranslationResource {
 
     @Inject
     LlmService llmService;
+    private static final int MAX_TEXT_LENGTH = 5000;
 
     @POST
     public TranslationResponse translate(String body) {
@@ -52,6 +53,12 @@ public class TranslationResource {
 
         if (original.isBlank()) {
             throw new BadRequestException("Field 'text' is required");
+        }
+
+        if (original.length() > MAX_TEXT_LENGTH) {
+            throw new BadRequestException(
+                    "Text too long (max " + MAX_TEXT_LENGTH + " characters)"
+            );
         }
 
         String translation = llmService.translateToDarija(original);
