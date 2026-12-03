@@ -1,0 +1,100 @@
+
+@startuml
+title Darija Translator - Diagramme de classes (backend)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+package "ma.darija.translator" {
+
+  class RestApplication <<REST /api>> 
+
+  class HealthResource <<REST /health>> {
+    +health(): String
+  }
+
+  class TranslationResource <<REST /translate>> {
+    -MAX_TEXT_LENGTH: int = 5000
+    -llmService: LlmService
+    +translate(body: String): TranslationResponse
+  }
+
+  class LlmService <<ApplicationScoped>> {
+    -LOG: Logger
+    -SYSTEM_PROMPT: String
+    -BASE_URL: String
+    -client: HttpClient
+    +translateToDarija(text: String): String
+    -toApiError(code: int): WebApplicationException
+    -extractText(json: String): String
+  }
+
+  class CorsFilter <<Provider>> {
+    +filter(request: ContainerRequestContext): void
+    +filter(request: ContainerRequestContext, response: ContainerResponseContext): void
+  }
+
+  class ApiExceptionMapper <<Provider>> {
+    +toResponse(e: Exception): Response
+    -isJsonError(t: Throwable): boolean
+  }
+}
+
+package "ma.darija.translator.model" {
+
+  class TranslationRequest {
+    -text: String
+    +TranslationRequest()
+    +getText(): String
+    +setText(text: String): void
+  }
+
+  class TranslationResponse {
+    -original: String
+    -translation: String
+    +TranslationResponse()
+    +TranslationResponse(original: String, translation: String)
+    +getOriginal(): String
+    +setOriginal(original: String): void
+    +getTranslation(): String
+    +setTranslation(translation: String): void
+  }
+
+  class ErrorResponse {
+    -status: int
+    -message: String
+    +ErrorResponse()
+    +ErrorResponse(status: int, message: String)
+    +getStatus(): int
+    +setStatus(status: int): void
+    +getMessage(): String
+    +setMessage(message: String): void
+  }
+}
+
+class "jakarta.ws.rs.core.Application" as Application
+interface ContainerRequestFilter
+interface ContainerResponseFilter
+interface "ExceptionMapper<Exception>" as ExceptionMapper
+class "Gemini API" as Gemini <<external service>>
+
+RestApplication --|> Application
+
+CorsFilter ..|> ContainerRequestFilter
+CorsFilter ..|> ContainerResponseFilter
+
+ApiExceptionMapper ..|> ExceptionMapper
+
+TranslationResource --> LlmService : @Inject
+TranslationResource ..> TranslationResponse : retourne
+ApiExceptionMapper ..> ErrorResponse : crée
+
+LlmService ..> Gemini : HTTPS / generateContent
+
+note right of TranslationRequest
+  Classe présente dans le projet,
+  mais non utilisée actuellement
+  par TranslationResource.
+end note
+
+@enduml
