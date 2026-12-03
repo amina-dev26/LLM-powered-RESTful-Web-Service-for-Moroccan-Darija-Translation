@@ -1,0 +1,38 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Darija Translator</title>
+    <style>
+        body { font-family: sans-serif; margin: 12px; }
+        textarea, input { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+        #result { margin-top: 12px; padding: 10px; background: #eef7ee; font-size: 1.3rem; display: none; }
+        #error { margin-top: 12px; padding: 10px; background: #fdeaea; color: #a00; display: none; }
+        details { margin-top: 16px; }
+        label { font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+<h2>Traducteur Darija</h2>
+<textarea id="input" rows="5" placeholder="Texte à traduire..."></textarea>
+<button id="translateBtn">Traduire</button>
+
+<div id="result" dir="rtl"></div>
+<div id="error"></div>
+
+<details>
+    <summary>Paramètres</summary>
+    <label for="apiUrl">URL de l'API</label>
+    <input id="apiUrl" type="text">
+    <label for="username">Utilisateur</label>
+    <input id="username" type="text">
+    <label for="password">Mot de passe</label>
+    <input id="password" type="password">
+    <button id="saveBtn">Enregistrer</button>
+    <span id="saved"></span>
+</details>
+
+<script src="sidepanel.js"></script>
+</body>
+</html>
