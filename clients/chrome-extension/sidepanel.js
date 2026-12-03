@@ -81,3 +81,38 @@ async function saveSettings() {
 $('translateBtn').addEventListener('click', onTranslate);
 $('saveBtn').addEventListener('click', saveSettings);
 loadSettings();
+
+let handlingPending = false;
+
+async function handlePending() {
+    if (handlingPending) return;
+
+    handlingPending = true;
+
+    try {
+        const { pendingText } =
+            await chrome.storage.session.get('pendingText');
+
+        if (!pendingText) return;
+
+        await chrome.storage.session.remove('pendingText');
+
+        $('input').value = pendingText;
+
+        onTranslate();
+    } finally {
+        handlingPending = false;
+    }
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (
+        area === 'session' &&
+        changes.pendingText &&
+        changes.pendingText.newValue
+    ) {
+        handlePending();
+    }
+});
+
+handlePending();
