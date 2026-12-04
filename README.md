@@ -355,6 +355,6 @@ D'autres améliorations possibles concernent le déploiement mobile autonome (AP
 ## Auteur
 
 **AAMRANI AMINA**  
-Master Informatique
+Master WISD
 
 **Encadrant :** Pr. El Habib Nfaoui
