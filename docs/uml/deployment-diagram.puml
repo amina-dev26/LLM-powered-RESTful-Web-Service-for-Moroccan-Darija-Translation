@@ -1,4 +1,3 @@
-
 @startuml
 title Darija Translator - Diagramme de déploiement
 skinparam shadowing false
@@ -17,7 +16,7 @@ node "Poste de développement (Windows 10)" as dev <<device>> {
     artifact "translate_client.py" as pyapp
   }
 
-  node "WildFly 42 (JDK 25)\nhttp://localhost:8080" as wf <<application server>> {
+  node "WildFly 42 (JDK 25)\nport 8080 (écoute réseau : -b 0.0.0.0)" as wf <<application server>> {
     artifact "darija-translator.war\n(Jakarta REST, RESTEasy)" as war
   }
 
@@ -27,6 +26,12 @@ node "Poste de développement (Windows 10)" as dev <<device>> {
   end note
 }
 
+node "Téléphone Android" as phone <<device>> {
+  node "Expo Go" as expogo <<execution environment>> {
+    artifact "darija-mobile\n(React Native, Expo)" as mobile
+  }
+}
+
 cloud "Google" as google {
   node "Gemini API\n(gemini-3.5-flash-lite)" as gemini <<web service>>
 }
@@ -34,5 +39,6 @@ cloud "Google" as google {
 chrome --> wf : HTTP + JSON\nAuthorization: Basic
 php --> wf : HTTP + JSON\nAuthorization: Basic
 py --> wf : HTTP + JSON\nAuthorization: Basic
+expogo --> wf : HTTP + JSON via Wi-Fi local\nAuthorization: Basic
 wf --> gemini : HTTPS\nx-goog-api-key (GEMINI_API_KEY)
 @enduml
