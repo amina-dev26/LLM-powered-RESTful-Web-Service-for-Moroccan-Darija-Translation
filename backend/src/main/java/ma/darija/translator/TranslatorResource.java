@@ -20,7 +20,7 @@ import java.io.StringReader;
 @Path("/translate")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
-public class TranslationResource {
+public class TranslatorResource {
 
     @Inject
     LlmService llmService;
