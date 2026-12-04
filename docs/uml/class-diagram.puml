@@ -1,4 +1,3 @@
-
 @startuml
 title Darija Translator - Diagramme de classes (backend)
 
@@ -7,13 +6,13 @@ skinparam shadowing false
 
 package "ma.darija.translator" {
 
-  class RestApplication <<REST /api>> 
+  class RestApplication <<REST /api>>
 
   class HealthResource <<REST /health>> {
     +health(): String
   }
 
-  class TranslationResource <<REST /translate>> {
+  class TranslatorResource <<REST /translate>> {
     -MAX_TEXT_LENGTH: int = 5000
     -llmService: LlmService
     +translate(body: String): TranslationResponse
@@ -85,16 +84,10 @@ CorsFilter ..|> ContainerResponseFilter
 
 ApiExceptionMapper ..|> ExceptionMapper
 
-TranslationResource --> LlmService : @Inject
-TranslationResource ..> TranslationResponse : retourne
+TranslatorResource --> LlmService : @Inject
+TranslatorResource ..> TranslationResponse : retourne
 ApiExceptionMapper ..> ErrorResponse : crée
 
 LlmService ..> Gemini : HTTPS / generateContent
-
-note right of TranslationRequest
-  Classe présente dans le projet,
-  mais non utilisée actuellement
-  par TranslationResource.
-end note
 
 @enduml
