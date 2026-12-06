@@ -45,11 +45,14 @@ async function translate(text) {
 async function onTranslate() {
     $('result').style.display = 'none';
     $('error').style.display = 'none';
+    $('speakBtn').style.display = 'none';
+  speechSynthesis.cancel();
     $('translateBtn').disabled = true;
 
     try {
         $('result').textContent = await translate($('input').value);
         $('result').style.display = 'block';
+        $('speakBtn').style.display = 'inline-block';
     } catch (e) {
         $('error').textContent = e.message;
         $('error').style.display = 'block';
@@ -116,3 +119,30 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 handlePending();
+function pickArabicVoice() {
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v => v.lang.toLowerCase() === 'ar-ma')
+      || voices.find(v => v.lang.toLowerCase().startsWith('ar'));
+}
+
+function speak() {
+  const text = $('result').textContent;
+  if (!text) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  const voice = pickArabicVoice();
+  if (voice) {
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+  } else {
+    utterance.lang = 'ar-SA';
+  }
+  utterance.rate = 0.9;
+  utterance.onerror = () => {
+    $('error').textContent = "Lecture impossible : aucune voix arabe installée sur ce système.";
+    $('error').style.display = 'block';
+  };
+  speechSynthesis.speak(utterance);
+}
+
+$('speakBtn').addEventListener('click', speak);
