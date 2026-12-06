@@ -31,7 +31,7 @@ Parcours d'une requête `POST /translate` : authentification Basic par WildFly, 
 | Extension Chrome | Manifest V3, Side Panel et menu contextuel |
 | Extension : lecture à voix haute (text-to-speech) | Bouton « Écouter » dans le panneau latéral (API `speechSynthesis`) |
 | Client PHP | `clients/php/` |
-| Client Python | `clients/python/` |
+| Client Python | `clients/python/` (ligne de commande et page web de démonstration) |
 | Application mobile | React Native avec Expo |
 | UML : diagrammes de classes et de déploiement | `docs/uml/` (sources PlantUML et images PNG) |
 | UML : diagramme de séquence (facultatif) | `docs/uml/sequence-diagram.puml` et `.png` |
@@ -44,7 +44,7 @@ backend/                 Backend Java (Maven, WAR)
 clients/
   chrome-extension/      Extension Chrome (Manifest V3)
   php/                   Client PHP
-  python/                Client Python
+  python/                Client Python (CLI et page web de démonstration)
   darija-mobile/         Application mobile (Expo)
 docs/
   postman/               Collection de tests Postman
@@ -250,6 +250,18 @@ Variables de configuration :
 - `DARIJA_API_URL` : URL de l'API (facultative).
 - `DARIJA_USER` : nom d'utilisateur (facultatif, `darija` par défaut).
 - `DARIJA_PASSWORD` : mot de passe (obligatoire).
+
+#### Page web de démonstration
+
+Le fichier `web_demo.py` lance un petit serveur local (bibliothèque standard de Python, aucune dépendance supplémentaire) qui affiche un formulaire et appelle le backend avec `translate_client.py`. Il utilise les mêmes variables d'environnement que le client en ligne de commande.
+
+```powershell
+cd clients\python
+$env:DARIJA_PASSWORD = "VOTRE_MOT_DE_PASSE"
+.\.venv\Scripts\python.exe web_demo.py
+```
+
+Ouvrir ensuite http://127.0.0.1:5000 et arrêter le serveur avec `Ctrl+C`. Cette page est accessible uniquement depuis l'ordinateur local.
 
 ### Client PHP
 
