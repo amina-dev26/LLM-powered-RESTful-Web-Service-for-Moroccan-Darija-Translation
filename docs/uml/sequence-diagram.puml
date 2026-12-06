@@ -1,0 +1,44 @@
+@startuml
+title Darija Translator - Diagramme de séquence (POST /translate)
+skinparam shadowing false
+autonumber
+
+actor Utilisateur as user
+participant "Client\n(Chrome / PHP / Python / Mobile)" as client
+participant "WildFly\n(Elytron, Basic Auth)" as wf
+participant "CorsFilter" as cors
+participant "TranslatorResource" as res
+participant "LlmService" as llm
+participant "Gemini API" as gemini
+
+user -> client : saisit ou sélectionne un texte
+client -> wf : POST /api/translate\nAuthorization: Basic ...\n{"text": "..."}
+
+alt identifiants absents ou incorrects
+  wf --> client : 401 Unauthorized\n(WWW-Authenticate: Basic)
+else identifiants valides (rôle api-users)
+  wf -> cors : requête authentifiée
+  cors -> res : translate(request)
+
+  alt texte vide ou > 5000 caractères
+    res --> client : 400 {"status":400,"message":"..."}
+  else texte valide
+    res -> llm : translateToDarija(text)
+    llm -> gemini : HTTPS generateContent\nx-goog-api-key
+
+    alt succès
+      gemini --> llm : 200 + candidates
+      llm --> res : traduction (String)
+      res --> cors : TranslationResponse
+      cors --> client : 200 {"original":"...","translation":"..."}
+      client --> user : affiche la traduction
+    else quota dépassé
+      gemini --> llm : 429
+      llm --> client : 429 (via ApiExceptionMapper)
+    else erreur, texte bloqué ou délai
+      gemini --> llm : erreur / blocage / timeout
+      llm --> client : 502 / 422 / 504 (via ApiExceptionMapper)
+    end
+  end
+end
+@enduml
