@@ -5,6 +5,10 @@ Service REST Java permettant de traduire du texte vers la **Darija marocaine** �
 **Projet :** Mini Project 2 – LLM-powered RESTful Web Service  
 **Formation :** Master Informatique
 
+## Démonstration vidéo
+
+[Voir la démonstration (5 min)](https://drive.google.com/file/d/1KmyyBRIHdxgdtZqnmzf6pOPEPc7TKwzU/view?usp=sharing)
+
 ## Architecture
 
 | Diagramme de classes | Diagramme de déploiement |
@@ -26,7 +30,7 @@ Parcours d'une requête `POST /translate` : authentification Basic par WildFly, 
 | Ressource REST `TranslatorResource` et méthode `translate()` | `backend/src/main/java/ma/darija/translator/TranslatorResource.java` |
 | Jakarta RESTful Web Services | Jakarta REST avec RESTEasy sur WildFly 42 |
 | Intégration d'un LLM | Google Gemini (`gemini-3.5-flash-lite` par défaut) |
-| Tests HTTP | Collection Postman de 9 requêtes avec assertions |
+| Tests HTTP | Collection Postman de 9 requêtes (18 assertions) |
 | Authentification Basic | Sécurité déclarative gérée par WildFly (`web.xml`, Elytron) |
 | Extension Chrome | Manifest V3, Side Panel et menu contextuel |
 | Extension : lecture à voix haute (text-to-speech) | Bouton « Écouter » dans le panneau latéral (API `speechSynthesis`) |
@@ -36,6 +40,7 @@ Parcours d'une requête `POST /translate` : authentification Basic par WildFly, 
 | UML : diagrammes de classes et de déploiement | `docs/uml/` (sources PlantUML et images PNG) |
 | UML : diagramme de séquence (facultatif) | `docs/uml/sequence-diagram.puml` et `.png` |
 | Fonctionnalités facultatives | Traduction vocale, LLM local et conteneur embarqué non réalisés |
+| Vidéo de démonstration (5 minutes) | Lien en haut de ce document |
 
 ## Structure du projet
 
@@ -217,7 +222,7 @@ Pour lancer les tests :
 4. Renseigner les identifiants de l'utilisateur créé dans WildFly.
 5. Lancer le Collection Runner.
 
-La collection contient 9 requêtes avec des assertions couvrant les cas de succès, les erreurs HTTP, l'authentification (401) et le préflight CORS.
+La collection contient 9 requêtes et 18 assertions couvrant les cas de succès, les erreurs HTTP, l'authentification (401) et le préflight CORS.
 
 Les tests qui sollicitent Gemini nécessitent une clé API valide et un quota disponible.
 
