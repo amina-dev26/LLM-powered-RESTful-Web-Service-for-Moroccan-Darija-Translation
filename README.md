@@ -13,21 +13,29 @@ Service REST Java permettant de traduire du texte vers la **Darija marocaine** �
 
 Les applications clientes communiquent avec le backend en HTTP/JSON avec une authentification Basic. Le backend, déployé sur WildFly, envoie les demandes de traduction à l'API Google Gemini en HTTPS. La clé API est conservée côté serveur.
 
+### Diagramme de séquence
+
+Parcours d'une requête `POST /translate` : authentification Basic par WildFly, validation, appel à Gemini et cas d'erreur.
+
+![Diagramme de séquence](docs/uml/sequence-diagram.png)
+
 ## Conformité au cahier des charges
 
 | Exigence | Réalisation |
 |---|---|
-| Ressource REST `TranslatorResource` et méthode `translate()` | `backend/.../TranslatorResource.java` |
+| Ressource REST `TranslatorResource` et méthode `translate()` | `backend/src/main/java/ma/darija/translator/TranslatorResource.java` |
 | Jakarta RESTful Web Services | Jakarta REST avec RESTEasy sur WildFly 42 |
 | Intégration d'un LLM | Google Gemini (`gemini-3.5-flash-lite` par défaut) |
 | Tests HTTP | Collection Postman de 9 requêtes avec assertions |
-| Authentification Basic | Sécurité gérée par WildFly |
+| Authentification Basic | Sécurité déclarative gérée par WildFly (`web.xml`, Elytron) |
 | Extension Chrome | Manifest V3, Side Panel et menu contextuel |
+| Extension : lecture à voix haute (text-to-speech) | Bouton « Écouter » dans le panneau latéral (API `speechSynthesis`) |
 | Client PHP | `clients/php/` |
 | Client Python | `clients/python/` |
 | Application mobile | React Native avec Expo |
-| Diagrammes UML | Diagrammes de classes et de déploiement |
-| Fonctionnalités facultatives | Voix et LLM local non réalisés |
+| UML : diagrammes de classes et de déploiement | `docs/uml/` (sources PlantUML et images PNG) |
+| UML : diagramme de séquence (facultatif) | `docs/uml/sequence-diagram.puml` et `.png` |
+| Fonctionnalités facultatives | Traduction vocale, LLM local et conteneur embarqué non réalisés |
 
 ## Structure du projet
 
@@ -86,10 +94,10 @@ Pour afficher les modèles accessibles avec la clé configurée :
 
 ### 2. Créer l'utilisateur de l'API
 
-Depuis le dossier `bin` de WildFly :
+Depuis le dossier `bin` de WildFly (`<WILDFLY_HOME>` désigne le dossier d'installation, par exemple `C:\wildfly-42.0.0.Final`) :
 
 ```powershell
-cd C:\wildfly-42.0.0.Final\bin
+cd <WILDFLY_HOME>\bin
 ```
 
 Créer un utilisateur applicatif avec le rôle `api-users` :
@@ -102,34 +110,29 @@ Choisir un mot de passe personnel et le conserver en dehors du dépôt Git.
 
 ### 3. Construire et déployer le backend
 
-Depuis le dossier du projet :
+Depuis la racine du dépôt :
 
 ```powershell
-cd C:\Users\YEP\dev\LLM-powered-RESTful-Web-Service-for-Moroccan-Darija-Translation\backend
-```
-
-Construire le fichier WAR :
-
-```powershell
+cd backend
 mvn clean package
 ```
 
 Copier le fichier généré dans le dossier de déploiement de WildFly :
 
 ```powershell
-Copy-Item .\target\darija-translator.war "C:\wildfly-42.0.0.Final\standalone\deployments\"
+Copy-Item .\target\darija-translator.war "<WILDFLY_HOME>\standalone\deployments\"
 ```
 
 Démarrer WildFly :
 
 ```powershell
-cd C:\wildfly-42.0.0.Final\bin
+cd <WILDFLY_HOME>\bin
 .\standalone.bat -b 0.0.0.0
 ```
 
 Le terminal doit rester ouvert pendant l'utilisation du service.
 
-L'option `-b 0.0.0.0` permet également d'accéder au backend depuis un téléphone connecté au même réseau. Si nécessaire, autoriser le port 8080 dans le pare-feu Windows pour le réseau privé.
+L'option `-b 0.0.0.0` permet d'accéder au backend depuis un téléphone connecté au même réseau. Si nécessaire, autoriser le port 8080 dans le pare-feu Windows pour le réseau privé uniquement. Pour un usage local seul, `.\standalone.bat` suffit.
 
 **URL de base :**
 
@@ -149,6 +152,7 @@ http://localhost:8080/darija-translator/api
 ```http
 POST /darija-translator/api/translate
 Content-Type: application/json
+Authorization: Basic ...
 ```
 
 ```json
@@ -168,7 +172,7 @@ Content-Type: application/json
 
 ### Gestion des erreurs
 
-Les erreurs applicatives sont retournées sous forme de JSON avec un code HTTP et un message explicatif.
+Les erreurs applicatives sont retournées sous forme de JSON `{"status": ..., "message": ...}`.
 
 | Code HTTP | Description |
 |---|---|
@@ -177,23 +181,25 @@ Les erreurs applicatives sont retournées sous forme de JSON avec un code HTTP e
 | 422 | Texte bloqué par les filtres de sécurité du modèle |
 | 429 | Quota ou limite de requêtes Gemini dépassé |
 | 500 | Erreur interne du serveur, par exemple clé API Gemini absente |
-| 502 | Erreur de communication avec le service LLM |
+| 502 | Erreur de communication ou de configuration avec le service LLM |
 | 504 | Délai d'attente dépassé |
 
-La réponse 401 est générée par la sécurité de WildFly ; son corps n'est pas nécessairement au format JSON.
+La réponse 401 est générée par la sécurité de WildFly ; son corps n'est pas au format JSON.
 
 ### Tester une traduction avec cURL
 
-Depuis PowerShell :
+Sous PowerShell, les guillemets doubles envoyés à `curl.exe` sont altérés : le corps JSON est donc passé par un fichier.
 
 ```powershell
+'{"text":"Hello, how are you?"}' | Set-Content -Encoding ascii requete.json
+
 curl.exe -u darija -X POST `
   -H "Content-Type: application/json" `
-  --data-binary '{"text":"Hello, how are you?"}' `
+  --data-binary "@requete.json" `
   http://localhost:8080/darija-translator/api/translate
 ```
 
-cURL demande le mot de passe dans le terminal. Il n'est donc pas nécessaire de l'écrire directement dans la commande.
+cURL demande le mot de passe dans le terminal : il n'est pas écrit dans la commande. Supprimer ensuite `requete.json`.
 
 ## Tests avec Postman
 
@@ -211,7 +217,7 @@ Pour lancer les tests :
 4. Renseigner les identifiants de l'utilisateur créé dans WildFly.
 5. Lancer le Collection Runner.
 
-La collection contient 9 requêtes avec des assertions couvrant les cas de succès, les erreurs HTTP, l'authentification et le préflight CORS.
+La collection contient 9 requêtes avec des assertions couvrant les cas de succès, les erreurs HTTP, l'authentification (401) et le préflight CORS.
 
 Les tests qui sollicitent Gemini nécessitent une clé API valide et un quota disponible.
 
@@ -221,13 +227,9 @@ Les tests qui sollicitent Gemini nécessitent une clé API valide et un quota di
 
 Le client Python utilise la bibliothèque `requests`.
 
-Installation :
-
 ```powershell
 cd clients\python
-
 python -m venv .venv
-
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
@@ -243,41 +245,23 @@ Exécuter une traduction :
 .\.venv\Scripts\python.exe translate_client.py "Hello, I would like to buy some bread."
 ```
 
-Les variables de configuration disponibles sont :
+Variables de configuration :
 
-- `DARIJA_API_URL` : URL de l'API.
-- `DARIJA_USER` : nom d'utilisateur.
-- `DARIJA_PASSWORD` : mot de passe.
+- `DARIJA_API_URL` : URL de l'API (facultative).
+- `DARIJA_USER` : nom d'utilisateur (facultatif, `darija` par défaut).
+- `DARIJA_PASSWORD` : mot de passe (obligatoire).
 
 ### Client PHP
 
 Le client PHP utilise cURL pour communiquer avec le backend.
 
-Depuis PowerShell :
-
 ```powershell
 cd clients\php
-```
-
-Définir le mot de passe :
-
-```powershell
 $env:DARIJA_PASSWORD = "VOTRE_MOT_DE_PASSE"
-```
-
-Démarrer le serveur PHP :
-
-```powershell
 php -S localhost:8000
 ```
 
-Ouvrir ensuite :
-
-```text
-http://localhost:8000
-```
-
-Le client utilise les variables `DARIJA_API_URL`, `DARIJA_USER` et `DARIJA_PASSWORD`.
+Ouvrir ensuite http://localhost:8000. Le client utilise les mêmes variables que le client Python.
 
 ### Extension Chrome (Manifest V3)
 
@@ -288,40 +272,27 @@ Pour installer l'extension :
 3. Cliquer sur **Charger l'extension non empaquetée**.
 4. Sélectionner le dossier `clients/chrome-extension`.
 5. Cliquer sur l'icône de l'extension pour ouvrir le panneau latéral.
-6. Dans les paramètres, renseigner l'URL de l'API et les identifiants.
-7. Sur une page web, sélectionner un texte, faire un clic droit et choisir **Traduire en Darija**.
-
-Le texte sélectionné est automatiquement repris dans le panneau latéral pour être traduit.
+6. Dans les paramètres, renseigner l'URL de l'API, l'utilisateur et le mot de passe.
+7. Sur une page web, sélectionner un texte, faire un clic droit et choisir **Traduire en Darija** : le texte est repris automatiquement dans le panneau latéral et traduit.
+8. Cliquer sur **🔊 Écouter** sous la traduction pour la lire à voix haute. La lecture utilise l'API `speechSynthesis` du navigateur (aucune permission supplémentaire, aucune modification du backend). Une voix `ar-MA` est utilisée si elle est installée, sinon une autre voix arabe.
 
 ### Application mobile (React Native et Expo)
 
-Depuis PowerShell :
-
 ```powershell
 cd clients\darija-mobile
-```
-
-Installer les dépendances :
-
-```powershell
 npm.cmd install
-```
-
-Démarrer l'application :
-
-```powershell
 npx.cmd expo start
 ```
 
 Scanner le QR code avec Expo Go sur un téléphone Android connecté au même réseau Wi-Fi que l'ordinateur.
 
-Pour permettre la communication avec le backend, modifier l'adresse IP dans :
+Pour permettre la communication avec le backend, modifier l'adresse dans :
 
 ```text
 src/config/api.ts
 ```
 
-Utiliser l'adresse IPv4 actuelle de l'ordinateur avec le port 8080 et le chemin de l'API :
+Utiliser l'adresse IPv4 actuelle de l'ordinateur, avec le port 8080 et le chemin de l'API :
 
 ```text
 http://ADRESSE_IP_DU_PC:8080/darija-translator/api
@@ -334,23 +305,20 @@ Les identifiants sont renseignés directement dans l'application.
 ## Sécurité
 
 - L'authentification Basic est gérée par le conteneur WildFly.
-- La protection de l'API est définie dans `web.xml`.
-- Le déploiement utilise le domaine de sécurité `other` et le royaume `ApplicationRealm` de WildFly.
-- Le rôle `api-users` est requis pour accéder à l'endpoint de traduction.
+- La protection de l'API est définie dans `web.xml` ; `jboss-web.xml` associe l'application au domaine de sécurité `other`, relié à l'`ApplicationDomain` d'Elytron (royaume `ApplicationRealm`).
+- Le rôle `api-users` est requis pour `POST /translate`.
 - L'endpoint `/health` reste accessible sans authentification.
 - Les requêtes de préflight CORS (`OPTIONS`) sont autorisées sans identifiants.
-- La clé API Gemini et les mots de passe ne doivent pas être enregistrés dans le dépôt.
+- La clé API Gemini et les mots de passe ne sont pas enregistrés dans le dépôt.
 - Le protocole HTTP est utilisé pour le développement local. Un déploiement en production doit être configuré en HTTPS.
 
 ## Limites et améliorations possibles
 
-Certaines fonctionnalités facultatives ne sont pas incluses dans cette version :
-
-- Traduction vocale (voice-to-voice).
-- Lecture audio du texte traduit (text-to-speech).
-- Utilisation d'un LLM local.
-
-D'autres améliorations possibles concernent le déploiement mobile autonome (APK), la configuration HTTPS et la gestion des changements d'adresse IP sur le réseau local.
+- Fonctionnalités facultatives non réalisées : traduction vocale (voice-to-voice), LLM local et conteneur embarqué.
+- La lecture à voix haute utilise les voix arabes installées sur le système, généralement de l'arabe standard et non de la Darija : la prononciation est donc approximative.
+- Le déploiement mobile autonome (APK) demanderait d'autoriser le trafic HTTP en clair ou de passer en HTTPS.
+- L'adresse IP de l'ordinateur peut changer selon le réseau : elle doit alors être mise à jour dans la configuration mobile.
+- Les identifiants de l'extension Chrome sont stockés en clair dans le profil du navigateur.
 
 ## Auteur
 
